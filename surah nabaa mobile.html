@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Surah Learning</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
+
+<style>
+body {
+    font-family: 'Amiri', serif;
+    background: #f4f6f9;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+
+.ayah {
+    font-size: 140px;
+    line-height: 1.5;
+    margin: 40px 0;
+    direction: rtl;
+}
+
+.word {
+    display: inline-block;
+    margin: 0 12px;
+    cursor: pointer;
+}
+
+.controls button {
+    padding: 12px 18px;
+    margin: 6px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: none;
+    background: #2d89ef;
+    color: white;
+    cursor: pointer;
+}
+
+.question {
+    font-size: 28px;
+    margin-top: 20px;
+}
+
+.popup {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #2ecc71;
+    color: white;
+    padding: 30px 40px;
+    font-size: 30px;
+    border-radius: 12px;
+    display: none;
+}
+
+.popup.wrong {
+    background: #e74c3c;
+}
+
+.setup {
+    margin-top: 80px;
+}
+
+.score {
+    font-size: 22px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="setupScreen" class="setup">
+    <h2>Start Learning</h2>
+
+    <input type="text" id="studentName" placeholder="Enter Name"><br><br>
+
+    <input type="number" id="ayahCount" placeholder="How many Ayahs?" min="1" max="40"><br><br>
+
+    <button onclick="startGame()">Start</button>
+</div>
+
+<div id="mainApp" style="display:none;">
+    <div class="score" id="scoreBox"></div>
+
+    <div class="ayah" id="ayahDisplay"></div>
+    <div class="question" id="questionBox"></div>
+
+    <div class="controls">
+        <button onclick="changeSize(10)">A+</button>
+        <button onclick="changeSize(-10)">A-</button>
+        <button onclick="changeSpacing(0.1)">Line +</button>
+        <button onclick="changeSpacing(-0.1)">Line -</button>
+        <button onclick="prevAyah()">Back</button>
+        <button onclick="nextAyah()">Next</button>
+    </div>
+</div>
+
+<div class="popup" id="popup">🎉 Correct!</div>
+<div class="popup wrong" id="wrongPopup">❌ Wrong!</div>
+
+<script>
+const fullAyat = [
+"عَمَّ يَتَسَآءَلُونَ",
+"عَنِ النَّبَإِ الْعَظِيمِ",
+"الَّذِي هُمْ فِيهِ مُخْتَلِفُونَ",
+"كَلَّا سَيَعْلَمُونَ",
+"ثُمَّ كَلَّا سَيَعْلَمُونَ",
+"أَلَمْ نَجْعَلِ الْأَرْضَ مِهَادًا",
+"وَالْجِبَالَ أَوْتَادًا",
+"وَخَلَقْنَاكُمْ أَزْوَاجًا",
+"وَجَعَلْنَا نَوْمَكُمْ سُبَاتًا",
+"وَجَعَلْنَا اللَّيْلَ لِبَاسًا",
+"وَجَعَلْنَا النَّهَارَ مَعَاشًا",
+"وَبَنَيْنَا فَوْقَكُمْ سَبْعًا شِدَادًا",
+"وَجَعَلْنَا سِرَاجًا وَهَّاجًا",
+"وَأَنزَلْنَا مِنَ الْمُعْصِرَاتِ مَاءً ثَجَّاجًا",
+"لِنُخْرِجَ بِهِ حَبًّا وَنَبَاتًا",
+"وَجَنَّاتٍ أَلْفَافًا",
+"إِنَّ يَوْمَ الْفَصْلِ كَانَ مِيقَاتًا",
+"يَوْمَ يُنفَخُ فِي الصُّورِ فَتَأْتُونَ أَفْوَاجًا",
+"وَفُتِحَتِ السَّمَاءُ فَكَانَتْ أَبْوَابًا",
+"وَسُيِّرَتِ الْجِبَالُ فَكَانَتْ سَرَابًا",
+"إِنَّ جَهَنَّمَ كَانَتْ مِرْصَادًا",
+"لِلطَّاغِينَ مَآبًا",
+"لَابِثِينَ فِيهَا أَحْقَابًا",
+"لَا يَذُوقُونَ فِيهَا بَرْدًا وَلَا شَرَابًا",
+"إِلَّا حَمِيمًا وَغَسَّاقًا",
+"جَزَاءً وِفَاقًا",
+"إِنَّهُمْ كَانُوا لَا يَرْجُونَ حِسَابًا",
+"وَكَذَّبُوا بِآيَاتِنَا كِذَّابًا",
+"وَكُلَّ شَيْءٍ أَحْصَيْنَاهُ كِتَابًا",
+"فَذُوقُوا فَلَن نَّزِيدَكُمْ إِلَّا عَذَابًا",
+"إِنَّ لِلْمُتَّقِينَ مَفَازًا",
+"حَدَائِقَ وَأَعْنَابًا",
+"وَكَوَاعِبَ أَتْرَابًا",
+"وَكَأْسًا دِهَاقًا",
+"لَا يَسْمَعُونَ فِيهَا لَغْوًا وَلَا كِذَّابًا",
+"جَزَاءً مِّن رَّبِّكَ عَطَاءً حِسَابًا",
+"رَّبِّ السَّمَاوَاتِ وَالْأَرْضِ وَمَا بَيْنَهُمَا الرَّحْمَٰنِ لَا يَمْلِكُونَ مِنْهُ خِطَابًا",
+"يَوْمَ يَقُومُ الرُّوحُ وَالْمَلَائِكَةُ صَفًّا لَّا يَتَكَلَّمُونَ إِلَّا مَنْ أَذِنَ لَهُ الرَّحْمَٰنُ وَقَالَ صَوَابًا",
+"ذَٰلِكَ الْيَوْمُ الْحَقُّ ۖ فَمَن شَاءَ اتَّخَذَ إِلَىٰ رَبِّهِ مَآبًا",
+"إِنَّا أَنذَرْنَاكُمْ عَذَابًا قَرِيبًا ۚ يَوْمَ يَنظُرُ الْمَرْءُ مَا قَدَّمَتْ يَدَاهُ وَيَقُولُ الْكَافِرُ يَا لَيْتَنِي كُنتُ تُرَابًا"
+];
+let score = 0;
+let studentName = "";
+let ayat = [...fullAyat];
+
+let index = 0;
+let fontSize = 140;
+let lineHeight = 1.5;
+let targetWord = "";
+
+let totalQuestions = 10;
+let currentQuestion = 0;
+
+const colors = ["#e74c3c","#3498db","#2ecc71","#f39c12","#9b59b6","#1abc9c"];
+
+function startGame() {
+    studentName = document.getElementById("studentName").value || "Student";
+
+    const countInput = document.getElementById("ayahCount");
+    let count = countInput ? parseInt(countInput.value) : fullAyat.length;
+
+    if (isNaN(count) || count <= 0) {
+        count = fullAyat.length;
+    }
+
+    ayat = fullAyat.slice(0, count);
+
+    score = 0;
+    currentQuestion = 0;
+    index = 0;
+
+    document.getElementById("setupScreen").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+
+    updateScore();
+    showAyah();
+}
+
+function updateScore() {
+    document.getElementById("scoreBox").innerHTML =
+        "👤 " + studentName + " | ⭐ Score: " + score;
+}
+
+function formatAyah(text) {
+    const words = text.split(" ");
+    return words.map((word, i) => {
+        let color = colors[i % colors.length];
+        return `<span class="word" style="color:${color}" data-word="${word}">${word}</span>`;
+    }).join(" ");
+}
+
+function showAyah() {
+    let text = ayat[index];
+    document.getElementById("ayahDisplay").innerHTML = formatAyah(text);
+
+    let words = text.split(" ");
+    targetWord = words[Math.floor(Math.random() * words.length)];
+
+    document.getElementById("questionBox").innerHTML =
+        "👉 Find this word: <b>" + targetWord + "</b>";
+}
+
+document.getElementById("ayahDisplay").addEventListener("click", function(e) {
+    if (e.target.classList.contains("word")) {
+        checkWord(e.target.dataset.word);
+    }
+});
+
+function checkWord(word) {
+    if (currentQuestion >= totalQuestions) return;
+
+    if (word === targetWord) {
+        score++;
+        showPopup("popup");
+    } else {
+        showPopup("wrongPopup");
+    }
+
+    updateScore();
+    currentQuestion++;
+
+    if (currentQuestion >= totalQuestions) {
+        setTimeout(showFinalResult, 1200);
+    }
+}
+
+function showPopup(id) {
+    let popup = document.getElementById(id);
+    popup.style.display = "block";
+
+    setTimeout(() => {
+        popup.style.display = "none";
+        if (id === "popup") nextAyah();
+    }, 1200);
+}
+
+function showFinalResult() {
+    document.getElementById("mainApp").innerHTML =
+        "<h2>Finished ✅</h2>" +
+        "<p>👤 " + studentName + "</p>" +
+        "<p>⭐ Score: " + score + " / 10</p>";
+}
+
+function nextAyah() {
+    index = (index + 1) % ayat.length;
+    showAyah();
+}
+
+function prevAyah() {
+    index = (index - 1 + ayat.length) % ayat.length;
+    showAyah();
+}
+
+function changeSize(v) {
+    fontSize = Math.max(50, fontSize + v);
+    document.getElementById("ayahDisplay").style.fontSize = fontSize + "px";
+}
+
+function changeSpacing(v) {
+    lineHeight = Math.max(1, lineHeight + v);
+    document.getElementById("ayahDisplay").style.lineHeight = lineHeight;
+}
+
+document.addEventListener("keydown", function(e) {
+    if (e.key === "ArrowRight") nextAyah();
+    if (e.key === "ArrowLeft") prevAyah();
+});
+</script>
+
+</body>
+</html>
